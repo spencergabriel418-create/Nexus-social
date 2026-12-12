@@ -1,0 +1,660 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080b18">
+<title>NEXUS — Beyond Social</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+  --bg:#080b18;
+  --panel:rgba(13,19,39,.91);
+  --line:rgba(120,160,255,.2);
+  --blue:#55caff;
+  --purple:#9d75ff;
+  --text:#f4f6ff;
+  --muted:#8795b6;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Inter,Arial,sans-serif;overflow:hidden;
+}
+button,input{font:inherit}
+button{cursor:pointer;color:inherit}
+#world{position:fixed;inset:0}
+canvas{display:block}
+.hud{
+  position:fixed;inset:0;pointer-events:none;
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:22px;z-index:2;
+}
+.top,.bottom{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.panel{
+  pointer-events:auto;background:var(--panel);
+  border:1px solid var(--line);border-radius:15px;
+  backdrop-filter:blur(18px);box-shadow:0 10px 40px #0005;
+}
+.brand{padding:13px 17px}
+.brand h1{font-size:20px;letter-spacing:5px;margin:0;font-weight:900}
+.brand h1 span{color:var(--blue)}
+.brand small{display:block;font-size:9px;color:var(--muted);letter-spacing:2px;margin-top:5px}
+.system{padding:12px 15px;font-size:10px;letter-spacing:1px;color:#b8c9e9}
+.dot{display:inline-block;width:7px;height:7px;background:#5dffb1;border-radius:50%;margin-right:7px;box-shadow:0 0 10px #5dffb1}
+.left-tools{width:220px;padding:15px;max-height:70vh;overflow:auto}
+.right-tools{width:245px;padding:15px;max-height:70vh;overflow:auto}
+.panel-title{font-size:10px;color:var(--blue);letter-spacing:2px;font-weight:800;margin-bottom:14px}
+.tool{
+  display:flex;align-items:center;gap:10px;width:100%;
+  padding:12px;margin:5px 0;border:1px solid transparent;
+  border-radius:9px;background:#ffffff08;color:#dbe5ff;
+  font-size:11px;text-align:left;transition:.2s;
+}
+.tool:hover,.tool.active{background:#4e75c533;border-color:#70baff55}
+.tool .ico{font-size:17px;width:22px;text-align:center}
+.control-btn{
+  width:100%;border:1px solid var(--line);border-radius:9px;
+  background:#15203a;padding:11px;font-size:11px;font-weight:700;
+  margin-top:8px;transition:.2s;
+}
+.control-btn:hover{background:#263d69}
+.primary{background:linear-gradient(100deg,#7654db,#268edb);border:0}
+.primary:hover{filter:brightness(1.15)}
+.stats{display:flex;gap:8px;margin-top:12px}
+.stat{flex:1;background:#ffffff08;border-radius:9px;padding:10px}
+.stat strong{display:block;font-size:16px}
+.stat small{font-size:8px;color:var(--muted);letter-spacing:1px}
+.bottom-left{padding:13px 16px;font-size:10px;color:var(--muted)}
+.bottom-right{display:flex;gap:8px;pointer-events:auto}
+.round-btn{
+  width:42px;height:42px;border-radius:12px;
+  border:1px solid var(--line);background:var(--panel);
+  font-size:17px;
+}
+#selection{
+  display:none;margin-top:13px;padding:12px;
+  background:#182342;border:1px solid #5b91d655;border-radius:10px;
+}
+#selection strong{font-size:12px}
+#selection p{font-size:10px;color:var(--muted);line-height:1.5}
+label{font-size:10px;color:var(--muted);display:block;margin:12px 0 5px}
+input{
+  width:100%;background:#090f20;border:1px solid var(--line);
+  color:white;padding:10px;border-radius:8px;outline:none;
+}
+input:focus{border-color:var(--blue)}
+#toast{
+  position:fixed;bottom:90px;left:50%;transform:translate(-50%,20px);
+  background:#162442;border:1px solid #69aaff66;padding:12px 18px;
+  border-radius:10px;font-size:11px;opacity:0;transition:.25s;
+  pointer-events:none;z-index:10;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#chat{
+  display:none;position:fixed;right:22px;bottom:85px;width:290px;
+  padding:15px;z-index:5;
+}
+#chatMessages{
+  height:180px;overflow:auto;background:#070d1c;
+  padding:10px;border-radius:9px;margin:10px 0;
+}
+.chat-bubble{
+  padding:9px 11px;background:#26335a;border-radius:10px;
+  font-size:11px;margin:6px 0;overflow-wrap:anywhere;
+}
+.chat-compose{display:flex;gap:6px}
+.chat-compose input{min-width:0}
+#mobile-menu{display:none}
+#help{
+  position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
+  z-index:8;width:min(420px,90vw);padding:22px;display:none;
+}
+#help h2{font-size:20px}
+#help p{font-size:12px;color:#b0bdd8;line-height:1.7}
+@media(max-width:750px){
+  .hud{padding:10px}
+  .left-tools{position:absolute;left:10px;bottom:70px;width:185px;max-height:44vh}
+  .right-tools{position:absolute;right:10px;bottom:70px;width:175px;max-height:44vh}
+  .brand{padding:10px}
+  .brand h1{font-size:16px}
+  .system{font-size:8px;padding:10px}
+  .bottom-left{display:none}
+  .bottom{align-items:flex-end}
+  .tool{padding:10px 7px;font-size:10px}
+  .stats{gap:4px}
+  .stat{padding:7px}
+  .stat strong{font-size:13px}
+  #chat{right:10px;bottom:75px;width:min(290px,90vw)}
+}
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+
+<body>
+<div id="world"></div>
+
+<div class="hud">
+  <div class="top">
+    <div class="panel brand">
+      <h1>NEX<span>US</span></h1>
+      <small>BEYOND SOCIAL · WORLD 001</small>
+    </div>
+    <div class="panel system">
+      <span class="dot"></span> WORLD SYSTEM ONLINE
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="panel left-tools">
+      <div class="panel-title">WORLD NAVIGATION</div>
+      <button class="tool active" id="moveMode"><span class="ico">✥</span> Explore / Rotate</button>
+      <button class="tool" id="buildMode"><span class="ico">▦</span> Build structure</button>
+      <button class="tool" id="deleteMode"><span class="ico">⌫</span> Remove structure</button>
+      <button class="tool" id="resetView"><span class="ico">◎</span> Reset camera</button>
+      <button class="tool" id="saveWorld"><span class="ico">◈</span> Save my world</button>
+      <div class="stats">
+        <div class="stat"><strong id="buildingCount">0</strong><small>STRUCTURES</small></div>
+        <div class="stat"><strong id="worldLevel">01</strong><small>WORLD LEVEL</small></div>
+      </div>
+    </div>
+
+    <div class="panel right-tools">
+      <div class="panel-title">NEXUS CONTROL</div>
+      <button class="tool" id="addTower"><span class="ico">🏙️</span> Add tower</button>
+      <button class="tool" id="addPark"><span class="ico">🌳</span> Add green space</button>
+      <button class="tool" id="addBeacon"><span class="ico">✦</span> Add energy beacon</button>
+      <div id="selection">
+        <div class="panel-title">SELECTED OBJECT</div>
+        <strong id="selectedName">Structure</strong>
+        <p>Selected object in your personal world.</p>
+        <label>Object color</label>
+        <input id="objectColor" type="color" value="#6c80ff">
+        <button class="control-btn" id="deleteSelected">Remove selected</button>
+      </div>
+      <button class="control-btn" id="chatToggle">▤ Open command chat</button>
+      <button class="control-btn" id="helpToggle">? Controls & help</button>
+    </div>
+  </div>
+</div>
+
+<div class="panel" id="chat">
+  <div class="panel-title">NEXUS LOCAL CHAT</div>
+  <div id="chatMessages">
+    <div class="chat-bubble">Welcome to NEXUS. Your world is ready. ✦</div>
+  </div>
+  <div class="chat-compose">
+    <input id="chatInput" placeholder="Write a message..." maxlength="250">
+    <button class="control-btn primary" id="sendChat" style="width:65px;margin:0">SEND</button>
+  </div>
+  <p style="font-size:9px;color:#8795b6;line-height:1.5">
+    Local chat on this device. Not connected to other users.
+  </p>
+</div>
+
+<div class="panel" id="help">
+  <div class="panel-title">NEXUS OPERATING GUIDE</div>
+  <h2>Control your universe.</h2>
+  <p><b>Rotate:</b> Drag across the world.</p>
+  <p><b>Zoom:</b> Pinch on mobile or use your mouse wheel.</p>
+  <p><b>Select:</b> Tap or click a building.</p>
+  <p><b>Build:</b> Select a build tool, then click or tap the ground.</p>
+  <p><b>Move the view:</b> Use two fingers on mobile or the right mouse button.</p>
+  <button class="control-btn primary" id="closeHelp">UNDERSTOOD</button>
+</div>
+
+<div id="toast"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const container = document.getElementById('world');
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080b18);
+scene.fog = new THREE.FogExp2(0x080b18, 0.012);
+
+const camera = new THREE.PerspectiveCamera(
+  55, window.innerWidth/window.innerHeight, 0.1, 1000
+);
+camera.position.set(23, 22, 30);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias:true,
+  powerPreference:'high-performance'
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.25;
+container.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera,renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = .06;
+controls.maxPolarAngle = Math.PI/2.05;
+controls.minDistance = 8;
+controls.maxDistance = 65;
+controls.target.set(0,0,0);
+
+// Lighting
+scene.add(new THREE.HemisphereLight(0x829fff,0x11152d,2));
+
+const mainLight = new THREE.DirectionalLight(0xb6caff,2.3);
+mainLight.position.set(15,30,12);
+mainLight.castShadow = true;
+scene.add(mainLight);
+
+const purpleLight = new THREE.PointLight(0x7648ff,35,50);
+purpleLight.position.set(-12,8,-8);
+scene.add(purpleLight);
+
+const blueLight = new THREE.PointLight(0x168eff,30,45);
+blueLight.position.set(13,8,10);
+scene.add(blueLight);
+
+// Ground
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(100,100),
+  new THREE.MeshStandardMaterial({
+    color:0x0c1429,roughness:.8,metalness:.25
+  })
+);
+ground.rotation.x=-Math.PI/2;
+ground.position.y=-.15;
+ground.receiveShadow=true;
+scene.add(ground);
+
+// Grid
+const grid = new THREE.GridHelper(100,80,0x3267a8,0x1a3156);
+grid.position.y=-.12;
+scene.add(grid);
+
+// Central energy structure
+const coreGroup = new THREE.Group();
+scene.add(coreGroup);
+
+const core = new THREE.Mesh(
+  new THREE.IcosahedronGeometry(2.4,2),
+  new THREE.MeshStandardMaterial({
+    color:0x8c66ff,emissive:0x3920aa,
+    emissiveIntensity:1.8,metalness:.55,roughness:.22
+  })
+);
+coreGroup.add(core);
+
+const ringMaterial = new THREE.MeshBasicMaterial({
+  color:0x68caff,transparent:true,opacity:.65
+});
+for(let i=0;i<3;i++){
+  const ring=new THREE.Mesh(
+    new THREE.TorusGeometry(3.4+i*.45,.025,8,120),
+    ringMaterial
+  );
+  ring.rotation.x=Math.PI/2;
+  ring.rotation.z=i*.8;
+  coreGroup.add(ring);
+}
+
+// Stars
+const starGeometry=new THREE.BufferGeometry();
+const starPositions=[];
+for(let i=0;i<1300;i++){
+  starPositions.push(
+    (Math.random()-.5)*180,
+    Math.random()*75+5,
+    (Math.random()-.5)*180
+  );
+}
+starGeometry.setAttribute(
+  'position',new THREE.Float32BufferAttribute(starPositions,3)
+);
+const stars=new THREE.Points(
+  starGeometry,
+  new THREE.PointsMaterial({color:0x8bbdff,size:.13,transparent:true,opacity:.8})
+);
+scene.add(stars);
+
+// World objects
+const objects=[];
+let selected=null;
+let mode='explore';
+let buildingId=0;
+
+const materials = {
+  tower:0x4258a1,
+  park:0x256b60,
+  beacon:0x8056d9
+};
+
+function makeBuilding(x,z,type='tower',savedColor=null){
+  const group=new THREE.Group();
+  group.position.set(x,0,z);
+  group.userData.type=type;
+  group.userData.id=++buildingId;
+
+  const color=savedColor || materials[type];
+
+  if(type==='tower'){
+    const height=5+Math.random()*5;
+    const width=1.8+Math.random()*1.2;
+
+    const body=new THREE.Mesh(
+      new THREE.BoxGeometry(width,height,width),
+      new THREE.MeshStandardMaterial({
+        color,metalness:.65,roughness:.28,
+        emissive:color,emissiveIntensity:.12
+      })
+    );
+    body.position.y=height/2;
+    body.castShadow=true;
+    body.receiveShadow=true;
+    group.add(body);
+
+    const roof=new THREE.Mesh(
+      new THREE.BoxGeometry(width*1.15,.18,width*1.15),
+      new THREE.MeshStandardMaterial({
+        color:0x9bdfff,emissive:0x245caa,emissiveIntensity:1.3
+      })
+    );
+    roof.position.y=height+.08;
+    group.add(roof);
+
+    // Building windows
+    for(let y=1;y<height;y+=1.1){
+      for(let side=0;side<4;side++){
+        const windowMesh=new THREE.Mesh(
+          new THREE.BoxGeometry(.16,.35,.035),
+          new THREE.MeshBasicMaterial({color:0x68caff})
+        );
+        windowMesh.position.set(
+          side===0?width/2+.02:side===1?-width/2-.02:0,
+          y,
+          side===2?width/2+.02:side===3?-width/2-.02:0
+        );
+        if(side===0||side===1)windowMesh.rotation.y=Math.PI/2;
+        group.add(windowMesh);
+      }
+    }
+
+  } else if(type==='park'){
+    const base=new THREE.Mesh(
+      new THREE.CylinderGeometry(2.2,2.2,.25,24),
+      new THREE.MeshStandardMaterial({color:0x174a3c})
+    );
+    base.position.y=.12;
+    group.add(base);
+
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3;
+      const tree=new THREE.Group();
+      const trunk=new THREE.Mesh(
+        new THREE.CylinderGeometry(.12,.18,1,8),
+        new THREE.MeshStandardMaterial({color:0x805638})
+      );
+      trunk.position.y=.5;
+      tree.add(trunk);
+      const leaves=new THREE.Mesh(
+        new THREE.IcosahedronGeometry(.7,1),
+        new THREE.MeshStandardMaterial({
+          color:0x39b986,emissive:0x103d2a,emissiveIntensity:.2
+        })
+      );
+      leaves.position.y=1.4;
+      tree.add(leaves);
+      tree.position.set(Math.cos(a)*1.4,0,Math.sin(a)*1.4);
+      group.add(tree);
+    }
+
+  } else if(type==='beacon'){
+    const base=new THREE.Mesh(
+      new THREE.CylinderGeometry(.8,1.2,.45,24),
+      new THREE.MeshStandardMaterial({color:0x393d79,metalness:.8})
+    );
+    base.position.y=.2;
+    group.add(base);
+
+    const crystal=new THREE.Mesh(
+      new THREE.OctahedronGeometry(1.1),
+      new THREE.MeshStandardMaterial({
+        color,emissive:color,emissiveIntensity:2,
+        transparent:true,opacity:.9,metalness:.5
+      })
+    );
+    crystal.position.y=2;
+    group.add(crystal);
+
+    const light=new THREE.PointLight(color,18,13);
+    light.position.y=2;
+    group.add(light);
+    group.userData.crystal=crystal;
+  }
+
+  group.traverse(obj=>{
+    if(obj.isMesh){
+      obj.castShadow=true;
+      obj.receiveShadow=true;
+      obj.userData.parentStructure=group;
+    }
+  });
+
+  scene.add(group);
+  objects.push(group);
+  updateCount();
+  return group;
+}
+
+// Initial city layout
+const initialLayout=[
+  [-10,-8,'tower'],[-7,7,'tower'],[9,-9,'tower'],
+  [10,7,'tower'],[-14,2,'tower'],[14,-2,'tower'],
+  [-5,-14,'tower'],[5,14,'tower'],
+  [-12,12,'park'],[12,12,'park'],[-13,-12,'park'],
+  [0,-10,'beacon']
+];
+initialLayout.forEach(([x,z,t])=>makeBuilding(x,z,t));
+
+// Selection and interaction
+const raycaster=new THREE.Raycaster();
+const pointer=new THREE.Vector2();
+let pointerDown=null;
+
+function getIntersections(event){
+  const rect=renderer.domElement.getBoundingClientRect();
+  pointer.x=((event.clientX-rect.left)/rect.width)*2-1;
+  pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
+  raycaster.setFromCamera(pointer,camera);
+  return raycaster.intersectObjects(scene.children,true);
+}
+
+function selectObject(group){
+  if(selected){
+    selected.traverse(o=>{
+      if(o.material && o.material.emissive){
+        o.material.emissiveIntensity=o.userData.originalEmissive??.12;
+      }
+    });
+  }
+  selected=group;
+
+  if(selected){
+    selected.traverse(o=>{
+      if(o.material && o.material.emissive){
+        o.userData.originalEmissive=o.material.emissiveIntensity;
+        o.material.emissiveIntensity=.65;
+      }
+    });
+    document.getElementById('selection').style.display='block';
+    document.getElementById('selectedName').textContent=
+      selected.userData.type.toUpperCase()+' #'+selected.userData.id;
+  }else{
+    document.getElementById('selection').style.display='none';
+  }
+}
+
+renderer.domElement.addEventListener('pointerdown',e=>{
+  pointerDown={x:e.clientX,y:e.clientY};
+});
+
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!pointerDown)return;
+  const distance=Math.hypot(
+    e.clientX-pointerDown.x,e.clientY-pointerDown.y
+  );
+  pointerDown=null;
+  if(distance>7)return;
+
+  const hits=getIntersections(e);
+
+  if(mode==='build'){
+    const groundHit=hits.find(h=>h.object===ground);
+    if(groundHit){
+      makeBuilding(
+        Math.round(groundHit.point.x),
+        Math.round(groundHit.point.z),
+        'tower'
+      );
+      notify('New structure created.');
+    }
+    return;
+  }
+
+  const hit=hits.find(h=>{
+    let p=h.object;
+    while(p){
+      if(objects.includes(p))return true;
+      p=p.parent;
+    }
+    return false;
+  });
+
+  if(hit){
+    let p=hit.object;
+    while(p && !objects.includes(p))p=p.parent;
+    if(p){
+      if(mode==='delete'){
+        removeObject(p);
+      }else{
+        selectObject(p);
+      }
+    }
+  }else{
+    selectObject(null);
+  }
+});
+
+function removeObject(group){
+  const index=objects.indexOf(group);
+  if(index<0)return;
+  group.traverse(o=>{
+    if(o.geometry)o.geometry.dispose();
+    if(o.material){
+      if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());
+      else o.material.dispose();
+    }
+  });
+  scene.remove(group);
+  objects.splice(index,1);
+  if(selected===group)selectObject(null);
+  updateCount();
+  notify('Structure removed.');
+}
+
+function updateCount(){
+  document.getElementById('buildingCount').textContent=objects.length;
+  document.getElementById('worldLevel').textContent=
+    String(Math.max(1,Math.floor(objects.length/5))).padStart(2,'0');
+}
+
+// Tools
+function setMode(next){
+  mode=next;
+  document.querySelectorAll('.left-tools .tool').forEach(b=>b.classList.remove('active'));
+  const id={explore:'moveMode',build:'buildMode',delete:'deleteMode'}[next];
+  if(id)document.getElementById(id).classList.add('active');
+  renderer.domElement.style.cursor=next==='build'?'crosshair':'grab';
+  notify(
+    next==='build'?'Build mode: tap the ground to create a tower.':
+    next==='delete'?'Removal mode: tap a structure to remove it.':
+    'Explore mode activated.'
+  );
+}
+
+document.getElementById('moveMode').onclick=()=>setMode('explore');
+document.getElementById('buildMode').onclick=()=>setMode('build');
+document.getElementById('deleteMode').onclick=()=>setMode('delete');
+
+document.getElementById('resetView').onclick=()=>{
+  camera.position.set(23,22,30);
+  controls.target.set(0,0,0);
+  controls.update();
+  notify('Camera position reset.');
+};
+
+document.getElementById('addTower').onclick=()=>{
+  makeBuilding(
+    Math.round((Math.random()-.5)*24),
+    Math.round((Math.random()-.5)*24),
+    'tower'
+  );
+  notify('Tower added to your world.');
+};
+
+document.getElementById('addPark').onclick=()=>{
+  makeBuilding(
+    Math.round((Math.random()-.5)*24),
+    Math.round((Math.random()-.5)*24),
+    'park'
+  );
+  notify('Green space added.');
+};
+
+document.getElementById('addBeacon').onclick=()=>{
+  makeBuilding(
+    Math.round((Math.random()-.5)*24),
+    Math.round((Math.random()-.5)*24),
+    'beacon'
+  );
+  notify('Energy beacon activated.');
+};
+
+document.getElementById('deleteSelected').onclick=()=>{
+  if(selected)removeObject(selected);
+};
+
+document.getElementById('objectColor').oninput=e=>{
+  if(!selected)return;
+  const color=new THREE.Color(e.target.value);
+  selected.traverse(o=>{
+    if(o.isMesh && o.material && o.material.color){
+      o.material.color.copy(color);
+      if(o.material.emissive)o.material.emissive.copy(color);
+    }
+  });
+};
+
+// Save and load world
+function saveWorld(){
+  const data=objects.map(g=>({
+    x:g.position.x,
+    z:g.position.z,
+    type:g.userData.type,
+    color:g.children.find(c=>c.isMesh&&c.material&&c.material.color)
+      ?.material.color.getHex() ?? materials[g.userData.type]
+  }));
+  try{
+   
